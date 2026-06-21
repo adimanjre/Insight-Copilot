@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { useRouter, usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Sparkles,
@@ -29,12 +30,18 @@ interface SidebarProps {
   setIsCollapsed: (val: boolean) => void;
 }
 
+const NAV_ITEMS = [
+  { key: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { key: "datasets", label: "Datasets", href: "/datasets", icon: Database },
+  { key: "insights", label: "AI Insights", href: "/ai-insights", icon: Sparkles },
+  { key: "settings", label: "Settings", href: "/settings", icon: Settings },
+] as const;
+
 export default function Sidebar() {
+  const router = useRouter();
+  const pathname = usePathname();
   const allDatasetIds = ["saas", "finance"];
   const [activeDataset, setDataset] = useState<DatasetType | null>(null);
-  const [activeTab, setActiveTab] = useState<
-    "dashboard" | "datasets" | "insights" | "settings"
-  >("dashboard");
   const dispatch = useAppDispatch();
   const darkMode = useAppSelector((state) => state.ui.darkMode);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
@@ -151,53 +158,23 @@ export default function Sidebar() {
 
         {/* Nav list */}
         <nav className="px-3 py-2 space-y-1">
-          <button
-            onClick={() => setActiveTab("dashboard")}
-            className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-              activeTab === "dashboard"
-                ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-750 dark:text-indigo-400 font-semibold shadow-xs"
-                : "text-slate-600 dark:text-neutral-400 hover:bg-slate-50 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-neutral-100"
-            }`}
-          >
-            <LayoutDashboard size={18} className="shrink-0" />
-            {!isSidebarCollapsed && <span>Dashboard</span>}
-          </button>
-
-          <button
-            onClick={() => setActiveTab("datasets")}
-            className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-              activeTab === "datasets"
-                ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-750 dark:text-indigo-400 font-semibold shadow-xs"
-                : "text-slate-600 dark:text-neutral-400 hover:bg-slate-50 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-neutral-100"
-            }`}
-          >
-            <Database size={18} className="shrink-0" />
-            {!isSidebarCollapsed && <span>Datasets</span>}
-          </button>
-
-          <button
-            onClick={() => setActiveTab("insights")}
-            className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-              activeTab === "insights"
-                ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-750 dark:text-indigo-400 font-semibold shadow-xs"
-                : "text-slate-600 dark:text-neutral-400 hover:bg-slate-50 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-neutral-100"
-            }`}
-          >
-            <Sparkles size={18} className="shrink-0" />
-            {!isSidebarCollapsed && <span>AI Insights</span>}
-          </button>
-
-          <button
-            onClick={() => setActiveTab("settings")}
-            className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
-              activeTab === "settings"
-                ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-750 dark:text-indigo-400 font-semibold shadow-xs"
-                : "text-slate-600 dark:text-neutral-400 hover:bg-slate-50 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-neutral-100"
-            }`}
-          >
-            <Settings size={18} className="shrink-0" />
-            {!isSidebarCollapsed && <span>Settings</span>}
-          </button>
+          {NAV_ITEMS.map(({ key, label, href, icon: Icon }) => {
+            const isActive = pathname === href;
+            return (
+              <button
+                key={key}
+                onClick={() => router.push(href)}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                  isActive
+                    ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-750 dark:text-indigo-400 font-semibold shadow-xs"
+                    : "text-slate-600 dark:text-neutral-400 hover:bg-slate-50 dark:hover:bg-neutral-800 hover:text-slate-900 dark:hover:text-neutral-100"
+                }`}
+              >
+                <Icon size={18} className="shrink-0" />
+                {!isSidebarCollapsed && <span>{label}</span>}
+              </button>
+            );
+          })}
         </nav>
       </div>
 
