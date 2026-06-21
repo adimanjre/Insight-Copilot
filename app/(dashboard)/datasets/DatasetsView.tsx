@@ -20,6 +20,7 @@ import {
   removeCustomDataset,
   setActiveDataset,
 } from "../../store/uiSlice";
+import { deleteInsights } from "../../lib/idb";
 
 interface DatasetsViewProps {
   onAddDataset: (name: string, data: DashboardData) => void;
@@ -242,6 +243,7 @@ export default function DatasetsView() {
   const onDeleteDataset = (id: string) => {
     dispatch(removeCustomDataset(id));
     if (activeDataset === id) dispatch(setActiveDataset(null));
+    deleteInsights(id);
   };
 
   const handleConfirmDataset = () => {
