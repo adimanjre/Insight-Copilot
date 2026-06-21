@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useRef } from "react";
+import { useRouter } from "next/navigation";
 import {
   Upload,
   FileSpreadsheet,
@@ -7,13 +8,18 @@ import {
   CheckCircle2,
   Database,
   Columns,
-  Plus,
   Trash2,
   ArrowRight,
   Loader2,
   FileText,
 } from "lucide-react";
 import { DashboardData, DatasetType, TransactionRecord } from "../../types";
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
+import {
+  addCustomDataset,
+  removeCustomDataset,
+  setActiveDataset,
+} from "../../store/uiSlice";
 
 interface DatasetsViewProps {
   onAddDataset: (name: string, data: DashboardData) => void;
@@ -219,32 +225,23 @@ export default function DatasetsView() {
       reader.readAsText(file);
     }
   };
-  const [customDatasets, setCustomDatasets] = useState<
-    { id: string; name: string; data: DashboardData }[]
-  >(() => {
-    try {
-      const saved = localStorage.getItem("insight_custom_datasets");
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [activeDataset, setDataset] = useState<DatasetType | null>(null);
-  const [activeTab, setActiveTab] = useState<
-    "dashboard" | "datasets" | "insights" | "settings"
-  >("dashboard");
+  const dispatch = useAppDispatch();
+  const router = useRouter();
+  const customDatasets = useAppSelector((state) => state.ui.customDatasets);
+  const activeDataset = useAppSelector((state) => state.ui.activeDataset);
+
   const onAddDataset = (name: string, dData: DashboardData) => {
     const newId = "custom_" + Date.now();
-    setCustomDatasets((prev) => [...prev, { id: newId, name, data: dData }]);
-    setDataset(newId);
-    setActiveTab("dashboard");
+    dispatch(addCustomDataset({ id: newId, name, data: dData }));
+    dispatch(setActiveDataset(newId));
+    router.push("/dashboard");
   };
 
-  const onSelectDataset = (id: string) => setDataset(id);
+  const onSelectDataset = (id: string) => dispatch(setActiveDataset(id as DatasetType));
 
   const onDeleteDataset = (id: string) => {
-    setCustomDatasets((prev) => prev.filter((ds) => ds.id !== id));
-    if (activeDataset === id) setDataset(null);
+    dispatch(removeCustomDataset(id));
+    if (activeDataset === id) dispatch(setActiveDataset(null));
   };
 
   const handleConfirmDataset = () => {

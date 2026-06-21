@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { DatasetType, DashboardData } from "../../types";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
-import { toggleDarkMode } from "../../store/uiSlice";
+import { toggleDarkMode, setActiveDataset } from "../../store/uiSlice";
 
 interface SidebarProps {
   activeDataset: DatasetType | null;
@@ -40,31 +40,20 @@ const NAV_ITEMS = [
 export default function Sidebar() {
   const router = useRouter();
   const pathname = usePathname();
-  const allDatasetIds = ["saas", "finance"];
-  const [activeDataset, setDataset] = useState<DatasetType | null>(null);
   const dispatch = useAppDispatch();
   const darkMode = useAppSelector((state) => state.ui.darkMode);
+  const activeDataset = useAppSelector((state) => state.ui.activeDataset);
+  const customDatasets = useAppSelector((state) => state.ui.customDatasets);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
-  const [customDatasets, setCustomDatasets] = useState<
-    { id: string; name: string; data: DashboardData }[]
-  >(() => {
-    try {
-      const saved = localStorage.getItem("insight_custom_datasets");
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [isCopilotOpen, setIsCopilotOpen] = useState<boolean>(true);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [copiedKey, setCopiedKey] = useState<boolean>(false);
+
+  const allDatasetIds = ["saas", "finance"];
 
   const switchDataset = () => {
     const currentIndex = activeDataset
       ? allDatasetIds.indexOf(activeDataset)
       : -1;
     const nextIndex = (currentIndex + 1) % allDatasetIds.length;
-    setDataset(allDatasetIds[nextIndex] as DatasetType);
+    dispatch(setActiveDataset(allDatasetIds[nextIndex] as DatasetType));
   };
 
   return (
@@ -124,7 +113,7 @@ export default function Sidebar() {
               />
               <select
                 value={activeDataset || ""}
-                onChange={(e) => setDataset(e.target.value as DatasetType)}
+                onChange={(e) => dispatch(setActiveDataset(e.target.value as DatasetType))}
                 className="w-full bg-transparent focus:outline-hidden text-xs font-bold text-slate-700 dark:text-neutral-200 cursor-pointer py-1"
               >
                 {!activeDataset && (
@@ -187,7 +176,13 @@ export default function Sidebar() {
               ACTIVE PROJECT
             </p>
             <p className="text-xs font-bold text-neutral-100 truncate">
-              SaaS Analytics Copilot
+              {activeDataset === "saas"
+                ? "SaaS Analytics Copilot"
+                : activeDataset === "finance"
+                  ? "Personal Finance Hub"
+                  : activeDataset
+                    ? (customDatasets.find((d) => d.id === activeDataset)?.name ?? "Custom Dataset")
+                    : "No Dataset Selected"}
             </p>
             <div className="w-full bg-indigo-950 h-1 rounded-full mt-2 overflow-hidden">
               <div className="bg-indigo-400 w-4/5 h-full rounded-full"></div>
