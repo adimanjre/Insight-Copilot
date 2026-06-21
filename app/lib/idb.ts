@@ -1,11 +1,12 @@
 import { openDB } from "idb";
 import type { CustomDataset } from "../store/uiSlice";
-import type { InsightItem } from "../types";
+import type { InsightItem, ChatSession } from "../types";
 
 const DB_NAME = "insight_copilot";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const DATASETS_STORE = "datasets";
 const INSIGHTS_STORE = "insights";
+const CHAT_STORE = "chat_sessions";
 
 export interface InsightRecord {
   datasetId: string;
@@ -21,6 +22,10 @@ function getDB() {
       }
       if (oldVersion < 2) {
         database.createObjectStore(INSIGHTS_STORE, { keyPath: "datasetId" });
+      }
+      if (oldVersion < 3) {
+        const store = database.createObjectStore(CHAT_STORE, { keyPath: "id" });
+        store.createIndex("by_dataset", "datasetId");
       }
     },
   });
@@ -76,6 +81,32 @@ export async function saveInsights(
 export async function deleteInsights(datasetId: string): Promise<void> {
   try {
     await (await getDB()).delete(INSIGHTS_STORE, datasetId);
+  } catch {
+    // Fail silently
+  }
+}
+
+// ── Chat Sessions ──────────────────────────────────────────────────────────────
+
+export async function loadChatSessions(datasetId: string): Promise<ChatSession[]> {
+  try {
+    return await (await getDB()).getAllFromIndex(CHAT_STORE, "by_dataset", datasetId);
+  } catch {
+    return [];
+  }
+}
+
+export async function saveChatSession(session: ChatSession): Promise<void> {
+  try {
+    await (await getDB()).put(CHAT_STORE, session);
+  } catch {
+    // Fail silently
+  }
+}
+
+export async function deleteChatSession(sessionId: string): Promise<void> {
+  try {
+    await (await getDB()).delete(CHAT_STORE, sessionId);
   } catch {
     // Fail silently
   }

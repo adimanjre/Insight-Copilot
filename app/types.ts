@@ -57,6 +57,15 @@ export interface Message {
   timestamp: string;
 }
 
+export interface ChatSession {
+  id: string;
+  datasetId: string;
+  title: string;
+  messages: Message[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface InsightItem {
   title: string;
   description: string;
