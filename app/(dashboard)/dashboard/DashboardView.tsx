@@ -3,12 +3,11 @@ import React, { useState } from "react";
 import Papa from "papaparse";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { addCustomDataset, setActiveDataset } from "../../store/uiSlice";
-import { SAAS_METRICS_DATA, FINANCE_DATA } from "../../data/datasets";
 import { DashboardData, TransactionRecord } from "../../types";
 import KPICards from "../../components/ui/KPICards";
 import DashboardCharts from "../../components/ui/DashboardCharts";
 import TransactionsTable from "../../components/ui/TransactionsTable";
-import { AlertCircle, Database, TrendingUp, Upload, Wallet } from "lucide-react";
+import { AlertCircle, Database, Upload } from "lucide-react";
 
 // Robust date pattern — avoids locale-dependent Date.parse()
 const DATE_REGEX =
@@ -199,11 +198,7 @@ export default function DashboardView() {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const activeData: DashboardData | null =
-    activeDataset === "saas"
-      ? SAAS_METRICS_DATA
-      : activeDataset === "finance"
-        ? FINANCE_DATA
-        : (customDatasets.find((d) => d.id === activeDataset)?.data ?? null);
+    customDatasets.find((d) => d.id === activeDataset)?.data ?? null;
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
@@ -390,7 +385,7 @@ export default function DashboardView() {
               Active Analytics Playground Empty
             </h3>
             <p className="text-xs text-slate-500 dark:text-neutral-400 max-w-sm mx-auto leading-relaxed">
-              Drop a CSV below to build a tailored dashboard, or load a curated dataset to explore instantly.
+              Upload a CSV file below to build a tailored dashboard from your own data.
             </p>
           </div>
 
@@ -421,31 +416,6 @@ export default function DashboardView() {
             </div>
           )}
 
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-100 dark:border-neutral-800" />
-            </div>
-            <div className="relative flex justify-center text-[10px] font-extrabold tracking-widest uppercase">
-              <span className="bg-white dark:bg-neutral-900 px-3 text-slate-400">Quick Start</span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              onClick={() => dispatch(setActiveDataset("saas"))}
-              className="flex items-center justify-center gap-2 px-4 py-3 bg-slate-50 hover:bg-slate-100 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-700 dark:text-neutral-200 rounded-xl text-xs font-bold transition-all border border-slate-200 dark:border-neutral-800 cursor-pointer"
-            >
-              <TrendingUp size={14} className="text-indigo-500" />
-              <span>Try SaaS Metrics</span>
-            </button>
-            <button
-              onClick={() => dispatch(setActiveDataset("finance"))}
-              className="flex items-center justify-center gap-2 px-4 py-3 bg-slate-50 hover:bg-slate-100 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-700 dark:text-neutral-200 rounded-xl text-xs font-bold transition-all border border-slate-200 dark:border-neutral-800 cursor-pointer"
-            >
-              <Wallet size={14} className="text-emerald-500" />
-              <span>Try Personal Finance</span>
-            </button>
-          </div>
         </div>
       </div>
     );
@@ -459,7 +429,6 @@ export default function DashboardView() {
         mainTrendData={activeData.mainTrendData}
         categoryData={activeData.categoryData}
         compositionData={activeData.compositionData}
-        datasetType={activeDataset}
       />
       <div className="space-y-3">
         <div>
@@ -472,7 +441,6 @@ export default function DashboardView() {
         </div>
         <TransactionsTable
           transactions={activeData.transactions}
-          datasetType={activeDataset}
           rawHeaders={activeData.rawHeaders}
           rawRows={activeData.rawRows}
           columnTypes={activeData.columnTypes}

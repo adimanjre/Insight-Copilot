@@ -24,24 +24,16 @@ function useHeaderData() {
 
   const title =
     pathname === "/dashboard"
-      ? activeDataset === "saas"
-        ? "SaaS Metric Engine"
-        : activeDataset === "finance"
-          ? "Personal Finance Hub"
-          : activeDataset
-            ? `${customName ?? "Custom Dataset"} Intelligence Panel`
-            : "Analytics Dashboard"
+      ? activeDataset
+        ? `${customName ?? "Custom Dataset"} Intelligence Panel`
+        : "Analytics Dashboard"
       : (TITLES[pathname] ?? "");
 
   const tabLabel = TAB_LABELS[pathname] ?? "dashboard";
 
   const datasetLabel = !activeDataset
     ? "No Dataset Selected"
-    : activeDataset === "saas"
-      ? "SaaS-Dataset"
-      : activeDataset === "finance"
-        ? "Personal-Finance"
-        : (customName ?? "Custom-Dataset");
+    : (customName ?? "Custom-Dataset");
 
   return { title, tabLabel, datasetLabel };
 }

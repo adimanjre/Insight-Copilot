@@ -1,4 +1,4 @@
-export type DatasetType = "saas" | "finance" | string;
+export type DatasetType = string;
 
 export interface KPICard {
   title: string;

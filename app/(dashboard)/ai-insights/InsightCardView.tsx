@@ -2,7 +2,7 @@
 import { InsightCard } from "@/app/components/ui/InsightCard";
 import { InsightItem } from "@/app/types";
 
-const InsightCardView = ({ saasInsights }: { saasInsights: InsightItem[] }) => {
+const InsightCardView = ({ insights }: { insights: InsightItem[] }) => {
   const handleAskCopilot = (query: string) => {
     const chatInput = document.querySelector(
       'input[placeholder="Ask a question about this data..."]',
@@ -15,7 +15,7 @@ const InsightCardView = ({ saasInsights }: { saasInsights: InsightItem[] }) => {
   };
   return (
     <div className="grid grid-cols-1 gap-4">
-      {saasInsights.map((insight) => (
+      {insights.map((insight) => (
         <InsightCard
           key={insight.title}
           insight={insight}

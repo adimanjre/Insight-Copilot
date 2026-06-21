@@ -23,13 +23,7 @@ export default function AICopilot() {
 
   const activeCustomDef = customDatasets.find((ds) => ds.id === activeDataset);
 
-  const datasetName = activeCustomDef
-    ? activeCustomDef.name
-    : activeDataset === "saas"
-      ? "SaaS Metrics"
-      : activeDataset === "finance"
-        ? "Personal Finance"
-        : undefined;
+  const datasetName = activeCustomDef?.name;
 
   const datasetSummary =
     activeCustomDef
@@ -42,21 +36,12 @@ export default function AICopilot() {
   const [isTyping, setIsTyping] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Suggested prompt chips based on active dataset
-  const activeChips =
-    activeDataset === "saas"
-      ? [
-          "Compare this month vs last month",
-          "What's driving active user growth?",
-          "Why is Churn rate dropping?",
-          "Calculate SaaS LTV index",
-        ]
-      : [
-          "What is driving this month's spend?",
-          "How is my savings rate trending?",
-          "Show my asset profile breakdown",
-          "List high-value expenditures",
-        ];
+  const activeChips = [
+    "What are the top trends in this dataset?",
+    "Summarize key metrics for me",
+    "Show month-over-month changes",
+    "List the top records by value",
+  ];
 
   // Auto scroll to bottom
   useEffect(() => {
@@ -68,15 +53,8 @@ export default function AICopilot() {
   // Initial welcome greeting
   useEffect(() => {
     if (messages.length === 0) {
-      let greeting =
-        "Hello! I am your AI Analytics Copilot. Ask me questions about columns, transaction histories, or trends in your custom uploaded dataset!";
-      if (activeDataset === "saas") {
-        greeting =
-          "Hello! I am your SaaS Analytics Copilot. Ask me about your MRR trajectory, Active Users growth segments, or recent contract deals.";
-      } else if (activeDataset === "finance") {
-        greeting =
-          "Hi there! I am your Personal Finance Analytics Copilot. Let me know if you would like me to audit your monthly budget, calculate saving caps, or examine investment assets.";
-      }
+      const greeting =
+        "Hello! I am your AI Analytics Copilot. Ask me questions about columns, transaction histories, or trends in your uploaded dataset!";
 
       setMessages([
         {

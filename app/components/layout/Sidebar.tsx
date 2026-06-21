@@ -46,14 +46,12 @@ export default function Sidebar() {
   const customDatasets = useAppSelector((state) => state.ui.customDatasets);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
 
-  const allDatasetIds = ["saas", "finance"];
+  const allIds = customDatasets.map((d) => d.id);
 
   const switchDataset = () => {
-    const currentIndex = activeDataset
-      ? allDatasetIds.indexOf(activeDataset)
-      : -1;
-    const nextIndex = (currentIndex + 1) % allDatasetIds.length;
-    dispatch(setActiveDataset(allDatasetIds[nextIndex] as DatasetType));
+    const currentIndex = activeDataset ? allIds.indexOf(activeDataset) : -1;
+    const nextIndex = (currentIndex + 1) % allIds.length;
+    dispatch(setActiveDataset(allIds[nextIndex] as DatasetType));
   };
 
   return (
@@ -121,25 +119,9 @@ export default function Sidebar() {
                     -- Select Dataset --
                   </option>
                 )}
-                <optgroup
-                  label="Standard Catalogs"
-                  className="dark:bg-neutral-900"
-                >
-                  <option value="saas">SaaS Metrics</option>
-                  <option value="finance">Personal Finance</option>
-                </optgroup>
-                {customDatasets.length > 0 && (
-                  <optgroup
-                    label="Custom Repos"
-                    className="dark:bg-neutral-900"
-                  >
-                    {customDatasets.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
+                {customDatasets.map((d) => (
+                  <option key={d.id} value={d.id}>{d.name}</option>
+                ))}
               </select>
             </div>
           )}
@@ -176,13 +158,9 @@ export default function Sidebar() {
               ACTIVE PROJECT
             </p>
             <p className="text-xs font-bold text-neutral-100 truncate">
-              {activeDataset === "saas"
-                ? "SaaS Analytics Copilot"
-                : activeDataset === "finance"
-                  ? "Personal Finance Hub"
-                  : activeDataset
-                    ? (customDatasets.find((d) => d.id === activeDataset)?.name ?? "Custom Dataset")
-                    : "No Dataset Selected"}
+              {activeDataset
+                ? (customDatasets.find((d) => d.id === activeDataset)?.name ?? "Custom Dataset")
+                : "No Dataset Selected"}
             </p>
             <div className="w-full bg-indigo-950 h-1 rounded-full mt-2 overflow-hidden">
               <div className="bg-indigo-400 w-4/5 h-full rounded-full"></div>

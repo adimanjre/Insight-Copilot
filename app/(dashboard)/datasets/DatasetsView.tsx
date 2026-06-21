@@ -516,110 +516,54 @@ export default function DatasetsView() {
           </div>
 
           <div className="space-y-2.5">
-            {/* Built-in Defaults */}
-            <div
-              onClick={() => onSelectDataset("saas")}
-              className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between group ${
-                activeDataset === "saas"
-                  ? "bg-indigo-50/50 dark:bg-indigo-950/10 border-indigo-500 text-indigo-950 dark:text-indigo-400 font-bold"
-                  : "bg-slate-50/50 dark:bg-neutral-900 border-slate-200 dark:border-neutral-800 text-slate-600 dark:text-neutral-400 hover:border-slate-300 dark:hover:border-neutral-750"
-              }`}
-            >
-              <div className="flex items-center gap-3">
+            {customDatasets.map((ds) => {
+              const isActive = activeDataset === ds.id;
+              const Icon = FileSpreadsheet;
+              return (
                 <div
-                  className={`p-1.5 rounded-lg ${activeDataset === "saas" ? "bg-indigo-600 text-white" : "bg-slate-200/60 dark:bg-neutral-800"}`}
-                >
-                  <Database size={15} />
-                </div>
-                <div>
-                  <p className="text-xs font-bold leading-tight">
-                    SaaS Metrics
-                  </p>
-                  <span className="text-[10px] text-slate-400 font-semibold uppercase">
-                    Built-In Dataset
-                  </span>
-                </div>
-              </div>
-              <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-neutral-805 text-slate-500 font-bold">
-                9 rows
-              </span>
-            </div>
-
-            <div
-              onClick={() => onSelectDataset("finance")}
-              className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between group ${
-                activeDataset === "finance"
-                  ? "bg-indigo-50/50 dark:bg-indigo-950/10 border-indigo-500 text-indigo-950 dark:text-indigo-400 font-bold"
-                  : "bg-slate-50/50 dark:bg-neutral-900 border-slate-200 dark:border-neutral-800 text-slate-600 dark:text-neutral-400 hover:border-slate-300 dark:hover:border-neutral-750"
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className={`p-1.5 rounded-lg ${activeDataset === "finance" ? "bg-indigo-600 text-white" : "bg-slate-200/60 dark:bg-neutral-800"}`}
-                >
-                  <Database size={15} />
-                </div>
-                <div>
-                  <p className="text-xs font-bold leading-tight">
-                    Personal Finance
-                  </p>
-                  <span className="text-[10px] text-slate-400 font-semibold uppercase">
-                    Built-In Dataset
-                  </span>
-                </div>
-              </div>
-              <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-neutral-855 text-slate-500 font-bold">
-                9 rows
-              </span>
-            </div>
-
-            {/* Custom User Uploaded Datasets */}
-            {customDatasets.map((ds) => (
-              <div
-                key={ds.id}
-                className={`p-3.5 rounded-xl border transition-all flex items-center justify-between group ${
-                  activeDataset === ds.id
-                    ? "bg-indigo-50/50 dark:bg-indigo-950/10 border-indigo-500 text-indigo-950 dark:text-indigo-455 font-bold"
-                    : "bg-slate-50/50 dark:bg-neutral-900 border-slate-200 dark:border-neutral-800 text-slate-600 dark:text-neutral-400 hover:border-slate-400 dark:hover:border-neutral-700"
-                }`}
-              >
-                <div
-                  onClick={() => onSelectDataset(ds.id)}
-                  className="flex items-center gap-3 cursor-pointer flex-1 min-w-0"
+                  key={ds.id}
+                  className={`p-3.5 rounded-xl border transition-all flex items-center justify-between group ${
+                    isActive
+                      ? "bg-indigo-50/50 dark:bg-indigo-950/10 border-indigo-500 text-indigo-950 dark:text-indigo-400 font-bold"
+                      : "bg-slate-50/50 dark:bg-neutral-900 border-slate-200 dark:border-neutral-800 text-slate-600 dark:text-neutral-400 hover:border-slate-400 dark:hover:border-neutral-700"
+                  }`}
                 >
                   <div
-                    className={`p-1.5 rounded-lg ${activeDataset === ds.id ? "bg-indigo-600 text-white" : "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600"}`}
+                    onClick={() => onSelectDataset(ds.id)}
+                    className="flex items-center gap-3 cursor-pointer flex-1 min-w-0"
                   >
-                    <FileSpreadsheet size={15} />
+                    <div
+                      className={`p-1.5 rounded-lg ${
+                        isActive
+                          ? "bg-indigo-600 text-white"
+                          : "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600"
+                      }`}
+                    >
+                      <Icon size={15} />
+                    </div>
+                    <div className="truncate flex-1 min-w-0 pr-2">
+                      <p className="text-xs font-bold leading-tight truncate">{ds.name}</p>
+                      <span className="text-[10px] text-slate-400 font-semibold uppercase">
+                        Custom Upload
+                      </span>
+                    </div>
                   </div>
-                  <div className="truncate flex-1 min-w-0 pr-2">
-                    <p className="text-xs font-bold leading-tight truncate">
-                      {ds.name}
-                    </p>
-                    <span className="text-[10px] text-slate-400 font-semibold uppercase">
-                      Custom Upload
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-neutral-800 text-slate-500 font-bold shrink-0">
+                      {ds.data.transactions.length} rows
                     </span>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); onDeleteDataset(ds.id); }}
+                      className="p-1 rounded bg-slate-50 dark:bg-neutral-800 text-slate-400 hover:text-rose-600 dark:hover:bg-rose-955/20 dark:hover:text-rose-450 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      title="Delete dataset"
+                    >
+                      <Trash2 size={13} />
+                    </button>
                   </div>
                 </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-neutral-800 text-slate-500 font-bold shrink-0">
-                    {ds.data.transactions.length} rows
-                  </span>
-
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteDataset(ds.id);
-                    }}
-                    className="p-1 rounded bg-slate-50 dark:bg-neutral-800 text-slate-400 hover:text-rose-600 dark:hover:bg-rose-955/20 dark:hover:text-rose-450 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                    title="Delete custom dataset"
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="p-3 bg-slate-50/50 dark:bg-neutral-950/40 rounded-xl border border-slate-100 dark:border-neutral-850 flex items-start gap-2.5 text-[11px] text-slate-500 dark:text-neutral-400 leading-relaxed">

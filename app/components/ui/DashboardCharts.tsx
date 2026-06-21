@@ -7,14 +7,12 @@ interface DashboardChartsProps {
   mainTrendData: MetricPoint[];
   categoryData: DirectDataPoint[];
   compositionData: DirectDataPoint[];
-  datasetType: string;
 }
 
 export default function DashboardCharts({
   mainTrendData,
   categoryData,
   compositionData,
-  datasetType,
 }: DashboardChartsProps) {
   const [activeTrendTab, setActiveTrendTab] = useState<"primary" | "secondary">(
     "primary",
@@ -29,22 +27,11 @@ export default function DashboardCharts({
     null,
   );
 
-  // Setup dynamic labels based on active dataset Type
-  const isSaaS = datasetType === "saas";
-  const isFinance = datasetType === "finance";
-  const trendPrimaryLabel = isSaaS
-    ? "MRR Growth"
-    : isFinance
-      ? "Monthly Income"
-      : "Aggregate Value Sum";
-  const trendSecondaryLabel = isSaaS
-    ? "Active Users"
-    : isFinance
-      ? "Monthly Spend"
-      : "Transaction Volume";
+  const trendPrimaryLabel = "Aggregate Value Sum";
+  const trendSecondaryLabel = "Transaction Volume";
 
   const trendPrimaryPrefix = "$";
-  const trendSecondaryPrefix = isSaaS ? "" : "$";
+  const trendSecondaryPrefix = "$";
   const trendPrimarySuffix = "";
   const trendSecondarySuffix = "";
 

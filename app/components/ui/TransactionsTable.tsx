@@ -5,7 +5,6 @@ import { ArrowUpDown, ArrowUp, ArrowDown, Search, Filter } from "lucide-react";
 
 interface TransactionsTableProps {
   transactions: TransactionRecord[];
-  datasetType: string;
   rawHeaders?: string[];
   rawRows?: string[][];
   columnTypes?: ("number" | "date" | "text/category")[];
@@ -16,7 +15,6 @@ type SortOrder = "asc" | "desc";
 
 export default function TransactionsTable({
   transactions,
-  datasetType,
   rawHeaders,
   rawRows,
   columnTypes,
@@ -30,9 +28,7 @@ export default function TransactionsTable({
   const [dynSortCol, setDynSortCol] = useState<number | null>(null);
   const [dynSortOrder, setDynSortOrder] = useState<"asc" | "desc">("asc");
 
-  const isSaaS = datasetType === "saas";
-  const isFinance = datasetType === "finance";
-  const isCustom = !isSaaS && !isFinance && rawHeaders && rawRows;
+  const isCustom = rawHeaders && rawRows;
 
   // Multi-column and multi-term filtering for standard records
   const filteredTransactions = useMemo(() => {
@@ -180,13 +176,7 @@ export default function TransactionsTable({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={
-              isSaaS
-                ? "Search customers or plans..."
-                : isFinance
-                  ? "Search checks or bills..."
-                  : "Search raw ledger records..."
-            }
+            placeholder="Search records..."
             className="w-full bg-white dark:bg-neutral-800 border border-slate-200 dark:border-neutral-800 rounded-xl pl-9 pr-4 py-2 text-xs focus:outline-hidden focus:border-indigo-400 dark:focus:border-indigo-500 transition-colors placeholder:text-slate-400 dark:placeholder:text-neutral-500 text-slate-800 dark:text-neutral-100"
           />
         </div>
@@ -278,11 +268,7 @@ export default function TransactionsTable({
                   className="px-6 py-3.5 text-[10.5px] uppercase tracking-wider text-slate-500 dark:text-neutral-400 font-bold cursor-pointer hover:bg-slate-50 dark:hover:bg-neutral-800/40 transition-colors"
                 >
                   <div className="flex items-center gap-1.5">
-                    {isSaaS
-                      ? "Customer"
-                      : isFinance
-                        ? "Payee / Description"
-                        : "Item Name"}
+                    Item Name
                     {renderSortArrow("name")}
                   </div>
                 </th>
@@ -292,11 +278,7 @@ export default function TransactionsTable({
                   className="px-6 py-3.5 text-[10.5px] uppercase tracking-wider text-slate-500 dark:text-neutral-400 font-bold cursor-pointer hover:bg-slate-50 dark:hover:bg-neutral-800/40 transition-colors"
                 >
                   <div className="flex items-center gap-1.5">
-                    {isSaaS
-                      ? "Plan tier"
-                      : isFinance
-                        ? "Budget Category"
-                        : "Category / Class"}
+                    Category / Class
                     {renderSortArrow("categoryOrPlan")}
                   </div>
                 </th>
@@ -316,11 +298,7 @@ export default function TransactionsTable({
                   className="px-6 py-3.5 text-[10.5px] uppercase tracking-wider text-slate-500 dark:text-neutral-400 font-bold cursor-pointer hover:bg-slate-50 dark:hover:bg-neutral-800/40 transition-colors"
                 >
                   <div className="flex items-center gap-1.5">
-                    {isSaaS
-                      ? "Invoice Status"
-                      : isFinance
-                        ? "Transaction Type"
-                        : "Status / Group"}
+                    Status / Group
                     {renderSortArrow("statusOrType")}
                   </div>
                 </th>
