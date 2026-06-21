@@ -8,11 +8,12 @@ import {
   Sun,
   Moon,
   TrendingUp,
-  Wallet,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 import { DatasetType, DashboardData } from "../../types";
+import { useAppDispatch, useAppSelector } from "../../store/hooks";
+import { toggleDarkMode } from "../../store/uiSlice";
 
 interface SidebarProps {
   activeDataset: DatasetType | null;
@@ -34,7 +35,8 @@ export default function Sidebar() {
   const [activeTab, setActiveTab] = useState<
     "dashboard" | "datasets" | "insights" | "settings"
   >("dashboard");
-  const [darkMode, setDarkMode] = useState<boolean>(false);
+  const dispatch = useAppDispatch();
+  const darkMode = useAppSelector((state) => state.ui.darkMode);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [customDatasets, setCustomDatasets] = useState<
     { id: string; name: string; data: DashboardData }[]
@@ -218,7 +220,7 @@ export default function Sidebar() {
 
         {/* Theme switcher */}
         <button
-          onClick={() => setDarkMode(!darkMode)}
+          onClick={() => dispatch(toggleDarkMode())}
           className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-colors text-slate-500 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-slate-800 dark:hover:text-white`}
           title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
         >
