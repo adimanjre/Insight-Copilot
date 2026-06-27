@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { DatasetType, DashboardData } from "../types";
+import { DatasetType, DashboardData, ChatSession } from "../types";
 
 export interface CustomDataset {
   id: string;
@@ -12,6 +12,9 @@ interface UIState {
   copilotOpen: boolean;
   activeDataset: DatasetType | null;
   customDatasets: CustomDataset[];
+  chatSessions: ChatSession[];
+  currentChatId: string | null;
+  chatQuery: string;
 }
 
 const initialState: UIState = {
@@ -19,6 +22,9 @@ const initialState: UIState = {
   copilotOpen: true,
   activeDataset: null,
   customDatasets: [],
+  chatSessions: [],
+  currentChatId: null,
+  chatQuery: "",
 };
 
 const uiSlice = createSlice({
@@ -51,6 +57,24 @@ const uiSlice = createSlice({
         (ds) => ds.id !== action.payload,
       );
     },
+    setChatquery: (state, action: PayloadAction<string>) => {
+      state.chatQuery = action.payload;
+    },
+    setChatSessions: (
+      state,
+      action: PayloadAction<
+        ChatSession[] | ((prev: ChatSession[]) => ChatSession[])
+      >,
+    ) => {
+      if (typeof action.payload === "function") {
+        state.chatSessions = action.payload(state.chatSessions);
+      } else {
+        state.chatSessions = action.payload;
+      }
+    },
+    setChatId: (state, action: PayloadAction<string | null>) => {
+      state.currentChatId = action.payload;
+    },
   },
 });
 
@@ -63,6 +87,9 @@ export const {
   setCustomDatasets,
   addCustomDataset,
   removeCustomDataset,
+  setChatSessions,
+  setChatId,
+  setChatquery,
 } = uiSlice.actions;
 
 export default uiSlice.reducer;

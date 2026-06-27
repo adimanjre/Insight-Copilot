@@ -17,7 +17,12 @@ import remarkGfm from "remark-gfm";
 import type { Components } from "react-markdown";
 import { Message, ChatSession } from "../../types";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
-import { closeCopilot } from "../../store/uiSlice";
+import {
+  closeCopilot,
+  setChatquery,
+  setChatSessions,
+  setChatId as setCurrentSessionId,
+} from "../../store/uiSlice";
 import {
   loadChatSessions,
   saveChatSession,
@@ -33,7 +38,7 @@ const SUGGESTION_CHIPS = [
   "List top records by value",
 ];
 
-const WELCOME = (name?: string): Message => ({
+export const WELCOME = (name?: string): Message => ({
   id: "welcome",
   role: "assistant",
   content: name
@@ -46,7 +51,9 @@ const WELCOME = (name?: string): Message => ({
 });
 
 // Wrapper keeps Date.now() out of the component closure — React compiler flags it as impure there
-function getTimestamp(): number { return Date.now(); }
+function getTimestamp(): number {
+  return Date.now();
+}
 
 function relativeTime(ts: number): string {
   const diff = Date.now() - ts;
@@ -274,13 +281,20 @@ export default function AICopilot() {
   const activeData = activeEntry?.data;
 
   // Session state
-  const [sessions, setSessions] = useState<ChatSession[]>([]);
-  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
-  const currentSession = sessions.find((s) => s.id === currentSessionId) ?? null;
+  // const [sessions, setSessions] = useState<ChatSession[]>([]);
+  const sessions = useAppSelector((s) => s.ui.chatSessions);
+  // const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+  const currentSessionId = useAppSelector((s) => s.ui.currentChatId);
+  const currentSession =
+    sessions.find((s) => s.id === currentSessionId) ?? null;
   const messages = currentSession?.messages ?? [];
 
   // UI state
-  const [inputValue, setInputValue] = useState("");
+  const inputValue = useAppSelector((s) => s.ui.chatQuery);
+  const setInputValue = (value: string) => {
+    dispatch(setChatquery(value));
+  };
+  // const [inputValue, setInputValue] = useState(aiInsightQuery);
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
@@ -307,9 +321,7 @@ export default function AICopilot() {
     if (activeData.kpiCards?.length) {
       lines.push(
         "KPIs: " +
-          activeData.kpiCards
-            .map((c) => `${c.title}=${c.value}`)
-            .join(" | "),
+          activeData.kpiCards.map((c) => `${c.title}=${c.value}`).join(" | "),
       );
     }
     if (activeData.categoryData?.length) {
@@ -335,12 +347,12 @@ export default function AICopilot() {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
-      setSessions((prev) => [session, ...prev]);
-      setCurrentSessionId(session.id);
+      dispatch(setChatSessions((prevSessions) => [...prevSessions, session]));
+      dispatch(setCurrentSessionId(session.id));
       saveChatSession(session);
       return session;
     },
-    [datasetName],
+    [datasetName, dispatch, sessions],
   );
 
   // Load sessions from IDB when the active dataset changes.
@@ -349,22 +361,25 @@ export default function AICopilot() {
     abortRef.current?.abort();
 
     loadChatSessions(activeDataset ?? "").then((loaded) => {
-      setShowHistory(false);
+      // setShowHistory(false);
+      console.log("loaded chats ", loaded);
       setError(null);
       if (!activeDataset) {
-        setSessions([]);
-        setCurrentSessionId(null);
+        dispatch(setChatSessions([]));
+        dispatch(setCurrentSessionId(null));
         return;
       }
       if (loaded.length > 0) {
         const sorted = [...loaded].sort((a, b) => b.updatedAt - a.updatedAt);
-        setSessions(sorted);
-        setCurrentSessionId(sorted[0].id);
+        dispatch(setChatSessions(sorted));
+        dispatch(setCurrentSessionId(sorted[0].id));
       } else {
+        dispatch(setChatSessions([]));
+        dispatch(setCurrentSessionId(null));
         createSession(activeDataset);
       }
     });
-  }, [activeDataset, createSession]);
+  }, [activeDataset]);
 
   // Auto-scroll on new messages or streaming
   useEffect(() => {
@@ -374,18 +389,25 @@ export default function AICopilot() {
   }, [messages.length, isStreaming]);
 
   // Cleanup stream on unmount
-  useEffect(() => () => { abortRef.current?.abort(); }, []);
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+    },
+    [],
+  );
 
   // Send a message and stream the response
   const handleSend = async (text: string) => {
-    if (!text.trim() || isStreaming || !currentSessionId || !activeDataset) return;
+    if (!text.trim() || isStreaming || !currentSessionId || !activeDataset)
+      return;
     const startedAt = getTimestamp();
 
     // Capture values now — avoid stale closure reads after awaits
     const sessionId = currentSessionId;
     const session = sessions.find((s) => s.id === sessionId)!;
     const currentMessages = session.messages;
-    const isFirst = currentMessages.filter((m) => m.role === "user").length === 0;
+    const isFirst =
+      currentMessages.filter((m) => m.role === "user").length === 0;
     const sessionTitle = isFirst ? text.slice(0, 50) : session.title;
 
     const ts = new Date().toLocaleTimeString([], {
@@ -407,18 +429,17 @@ export default function AICopilot() {
     };
 
     // Optimistic UI update
-    setSessions((prev) =>
-      prev.map((s) =>
-        s.id !== sessionId
-          ? s
-          : {
-              ...s,
-              title: sessionTitle,
-              messages: [...currentMessages, userMsg, assistantPlaceholder],
-              updatedAt: Date.now(),
-            },
-      ),
-    );
+    const updateSession = sessions.map((s) => {
+      return s.id !== sessionId
+        ? s
+        : {
+            ...s,
+            title: sessionTitle,
+            messages: [...currentMessages, userMsg, assistantPlaceholder],
+            updatedAt: Date.now(),
+          };
+    });
+    dispatch(setChatSessions(updateSession));
     setInputValue("");
     setIsStreaming(true);
     setError(null);
@@ -436,7 +457,10 @@ export default function AICopilot() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
-        body: JSON.stringify({ messages: apiHistory, datasetContext: buildContext() }),
+        body: JSON.stringify({
+          messages: apiHistory,
+          datasetContext: buildContext(),
+        }),
       });
 
       if (!res.ok) {
@@ -452,16 +476,21 @@ export default function AICopilot() {
         const { done, value } = await reader.read();
         if (done) break;
         accRef.current += decoder.decode(value, { stream: true });
-        setSessions((prev) =>
-          prev.map((s) =>
-            s.id !== sessionId
-              ? s
-              : {
-                  ...s,
-                  messages: s.messages.map((m) =>
-                    m.id === assistantId ? { ...m, content: accRef.current } : m,
-                  ),
-                },
+        // Update state with streaming content
+        dispatch(
+          setChatSessions((prevSessions) =>
+            prevSessions.map((s) =>
+              s.id !== sessionId
+                ? s
+                : {
+                    ...s,
+                    messages: s.messages.map((m) =>
+                      m.id === assistantId
+                        ? { ...m, content: accRef.current }
+                        : m,
+                    ),
+                  },
+            ),
           ),
         );
       }
@@ -481,15 +510,17 @@ export default function AICopilot() {
         updatedAt: startedAt,
       };
       saveChatSession(finalSession);
-      setSessions((prev) =>
-        prev.map((s) => (s.id === sessionId ? finalSession : s)),
+      dispatch(
+        setChatSessions((prevSessions) =>
+          prevSessions.map((s) => (s.id === sessionId ? finalSession : s)),
+        ),
       );
     } catch (err) {
       if ((err as Error).name === "AbortError") return;
       setError(err instanceof Error ? err.message : "Something went wrong");
       // Roll back the empty assistant placeholder
-      setSessions((prev) =>
-        prev.map((s) =>
+      setChatSessions(
+        sessions.map((s) =>
           s.id !== sessionId
             ? s
             : {
@@ -512,22 +543,23 @@ export default function AICopilot() {
   };
 
   const handleSelectSession = (id: string) => {
-    setCurrentSessionId(id);
+    dispatch(setCurrentSessionId(id));
     setShowHistory(false);
     setError(null);
   };
 
   const handleDeleteSession = (id: string) => {
     deleteChatSession(id);
-    setSessions((prev) => prev.filter((s) => s.id !== id));
+    dispatch(setChatSessions(sessions.filter((s) => s.id !== id)));
+    setInputValue("");
     if (currentSessionId === id) {
       const remaining = sessions.filter((s) => s.id !== id);
       if (remaining.length > 0) {
-        setCurrentSessionId(remaining[0].id);
+        dispatch(setCurrentSessionId(remaining[0].id));
       } else if (activeDataset) {
         createSession(activeDataset);
       } else {
-        setCurrentSessionId(null);
+        dispatch(setCurrentSessionId(null));
       }
     }
   };
@@ -536,7 +568,6 @@ export default function AICopilot() {
 
   return (
     <section className="fixed inset-y-0 right-0 z-40 w-full md:relative md:inset-auto md:w-80 lg:w-96 shrink-0 bg-white dark:bg-neutral-900 border-l border-slate-200 dark:border-neutral-800 flex flex-col h-screen overflow-hidden select-none shadow-xl relative">
-
       {/* History overlay — slides over the copilot panel */}
       {showHistory && (
         <HistoryPanel
@@ -602,7 +633,10 @@ export default function AICopilot() {
         className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/40 dark:bg-neutral-900/40"
       >
         {messages
-          .filter((msg) => !(isStreaming && msg.role === "assistant" && msg.content === ""))
+          .filter(
+            (msg) =>
+              !(isStreaming && msg.role === "assistant" && msg.content === ""),
+          )
           .map((msg) => (
             <MessageBubble
               key={msg.id}
@@ -653,6 +687,7 @@ export default function AICopilot() {
             }
             disabled={isStreaming || !activeDataset}
             className="w-full bg-slate-50 dark:bg-neutral-800 border border-slate-200/80 dark:border-neutral-800/80 rounded-xl px-4 py-2.5 pr-10 text-xs focus:outline-hidden focus:border-indigo-400 dark:focus:border-indigo-500 transition-colors placeholder:text-slate-400 dark:placeholder:text-neutral-500 text-slate-800 dark:text-neutral-100 disabled:opacity-50"
+            id="copilot-input"
           />
           <button
             onClick={() => handleSend(inputValue)}
