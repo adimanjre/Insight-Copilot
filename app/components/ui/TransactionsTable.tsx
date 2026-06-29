@@ -1,13 +1,22 @@
 "use client";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import { TransactionRecord } from "../../types";
-import { ArrowUpDown, ArrowUp, ArrowDown, Search, Filter } from "lucide-react";
+import {
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Search,
+  Filter,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+} from "lucide-react";
 
 interface TransactionsTableProps {
   transactions: TransactionRecord[];
   rawHeaders?: string[];
   rawRows?: string[][];
   columnTypes?: ("number" | "date" | "text/category")[];
+  pageSize: number;
 }
 
 type SortField = "name" | "categoryOrPlan" | "amount" | "statusOrType" | "date";
@@ -18,21 +27,41 @@ export default function TransactionsTable({
   rawHeaders,
   rawRows,
   columnTypes,
+  pageSize = 10,
 }: TransactionsTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortField, setSortField] = useState<SortField>("date");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
-
+  const [currPage, setCurrPage] = useState<number>(1);
+  const [totalPages, setTotalPages] = useState<number>(
+    Math.ceil(transactions.length / pageSize),
+  );
   // Dynamic CSV Sorting States
   const [dynSortCol, setDynSortCol] = useState<number | null>(null);
   const [dynSortOrder, setDynSortOrder] = useState<"asc" | "desc">("asc");
 
   const isCustom = rawHeaders && rawRows;
+  console.log(totalPages);
+  const handlePrev = () => {
+    if (currPage > 1) {
+      setCurrPage((prev) => prev - 1);
+    }
+  };
+
+  const handleNext = () => {
+    if (currPage < transactions.length) {
+      setCurrPage((prev) => prev + 1);
+    }
+  };
+
+  const handlePageSelect = (pageNumber: number) => {
+    setCurrPage(pageNumber);
+  };
 
   // Multi-column and multi-term filtering for standard records
   const filteredTransactions = useMemo(() => {
-    return transactions.filter((tx) => {
+    const filteredRows = transactions.filter((tx) => {
       const query = searchQuery.toLowerCase();
       const matchesSearch =
         tx.name.toLowerCase().includes(query) ||
@@ -45,7 +74,10 @@ export default function TransactionsTable({
 
       return matchesSearch && matchesStatus;
     });
-  }, [transactions, searchQuery, statusFilter]);
+    const startPage = (currPage - 1) * pageSize;
+    const endPage = pageSize * currPage + 1;
+    return filteredRows.slice(startPage, endPage);
+  }, [transactions, searchQuery, statusFilter, currPage, pageSize]);
 
   // Handle Sort Toggle for standard
   const handleSort = (field: SortField) => {
@@ -115,6 +147,7 @@ export default function TransactionsTable({
         ? valA.localeCompare(valB)
         : valB.localeCompare(valA);
     });
+
     return list;
   }, [filteredDynRows, dynSortCol, dynSortOrder, columnTypes]);
 
@@ -418,6 +451,38 @@ export default function TransactionsTable({
             </tbody>
           </table>
         )}
+      </div>
+      <div className="flex justify-end p-5">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handlePrev}
+            className="p-1 border border-gray-300 rounded cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={currPage === 1}
+          >
+            <ArrowLeftIcon className="h-5 w-5"></ArrowLeftIcon>
+          </button>
+          {Array(totalPages)
+            .fill(1)
+            .map((v, i) => {
+              const isActive = i + 1 === currPage;
+              return (
+                <button
+                  className={`p-1 border px-2 border-gray-300 rounded cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${isActive ? "bg-blue-500 text-white" : ""}`}
+                  key={i}
+                  onClick={() => handlePageSelect(i + 1)}
+                >
+                  {i + 1}
+                </button>
+              );
+            })}
+          <button
+            onClick={handleNext}
+            className="p-1 border border-gray-300 rounded cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={currPage === totalPages}
+          >
+            <ArrowRightIcon className="h-5 w-5"></ArrowRightIcon>
+          </button>
+        </div>
       </div>
     </div>
   );

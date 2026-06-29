@@ -9,9 +9,9 @@ import DashboardCharts from "../../components/ui/DashboardCharts";
 import TransactionsTable from "../../components/ui/TransactionsTable";
 import { AlertCircle, Database } from "lucide-react";
 import FileUpload from "@/app/components/ui/FileUpload";
-import { csvParser } from "@/app/lib/parse";
 import SchemaConfirmation from "@/app/components/ui/SchemaConfirmation";
 import { buildDashboardData } from "@/app/lib/buildDashboard";
+import useCsvParser from "@/app/hooks/useCsvParser";
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -19,16 +19,16 @@ export default function DashboardView() {
   const dispatch = useAppDispatch();
   const activeDataset = useAppSelector((state) => state.ui.activeDataset);
   const customDatasets = useAppSelector((state) => state.ui.customDatasets);
-  const [parsing, setParsing] = useState<boolean>(false);
-
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [pendingUpload, setPendingUpload] = useState<{
-    filename: string;
-    headers: string[];
-    rows: string[][];
-    columnTypes: ("number" | "date" | "text/category")[];
-  } | null>(null);
-  const [pendingDatasetName, setPendingDatasetName] = useState("");
+  const {
+    pendingDatasetName,
+    uploadError,
+    handleCSVFile,
+    parsing,
+    pendingUpload,
+    setPendingDatasetName,
+    setPendingUpload,
+    setUploadError,
+  } = useCsvParser();
   const [dragActive, setDragActive] = useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -50,34 +50,6 @@ export default function DashboardView() {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) handleCSVFile(e.target.files[0]);
-  };
-
-  const handleCSVFile = async (file: File) => {
-    setUploadError(null);
-    setParsing(true);
-    if (!file.name.toLowerCase().endsWith(".csv")) {
-      setUploadError("Only .csv files are supported.");
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      setUploadError("File exceeds 10 MB. Please upload a smaller dataset.");
-      return;
-    }
-
-    try {
-      const { initialName, pendingDataSetName } = await csvParser(file);
-      setPendingUpload(pendingDataSetName);
-      setPendingDatasetName(initialName);
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        setUploadError(error.message);
-      } else {
-        setUploadError("Something Went Wrong!");
-        console.error(error);
-      }
-    } finally {
-      setParsing(false);
-    }
   };
 
   const handleGenerateDashboard = () => {
@@ -208,6 +180,7 @@ export default function DashboardView() {
           rawHeaders={activeData.rawHeaders}
           rawRows={activeData.rawRows}
           columnTypes={activeData.columnTypes}
+          pageSize={10}
         />
       </div>
     </div>

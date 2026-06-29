@@ -1,4 +1,14 @@
 import { Loader2, Upload } from "lucide-react";
+import React from "react";
+
+interface FileUploadProps {
+  handleDrag: (e: React.DragEvent) => void;
+  handleDrop: (e: React.DragEvent) => void;
+  fileInputRef: React.RefObject<HTMLInputElement | null>;
+  dragActive: boolean;
+  handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  parsing: boolean;
+}
 
 const FileUpload = ({
   handleDrag,
@@ -7,14 +17,14 @@ const FileUpload = ({
   dragActive,
   handleFileChange,
   parsing,
-}) => {
+}: FileUploadProps) => {
   return (
     <div
       onDragEnter={handleDrag}
       onDragOver={handleDrag}
       onDragLeave={handleDrag}
       onDrop={handleDrop}
-      onClick={() => fileInputRef.current?.click()}
+      onClick={() => fileInputRef?.current?.click()}
       className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer flex flex-col items-center justify-center gap-3 transition-all ${
         dragActive
           ? "border-indigo-500 bg-indigo-50/20 dark:bg-indigo-950/10"

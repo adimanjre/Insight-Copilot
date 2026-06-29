@@ -16,21 +16,23 @@ import {
 } from "../../store/uiSlice";
 import { deleteInsights } from "../../lib/idb";
 import FileUpload from "@/app/components/ui/FileUpload";
-import { csvParser } from "@/app/lib/parse";
 import SchemaConfirmation from "@/app/components/ui/SchemaConfirmation";
 import { buildDashboardData } from "@/app/lib/buildDashboard";
+import useCsvParser from "@/app/hooks/useCsvParser";
 
 export default function DatasetsView() {
   const [dragActive, setDragActive] = useState<boolean>(false);
-  const [parsing, setParsing] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  const [pendingDatasetName, setPendingDatasetName] = useState("");
-  const [pendingUpload, setPendingUpload] = useState<{
-    filename: string;
-    headers: string[];
-    rows: string[][];
-    columnTypes: ("number" | "date" | "text/category")[];
-  } | null>(null);
+
+  const {
+    pendingDatasetName,
+    uploadError,
+    handleCSVFile,
+    parsing,
+    pendingUpload,
+    setPendingDatasetName,
+    setPendingUpload,
+    setUploadError,
+  } = useCsvParser();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -41,34 +43,6 @@ export default function DatasetsView() {
       setDragActive(true);
     } else if (e.type === "dragleave") {
       setDragActive(false);
-    }
-  };
-
-  const handleCSVFile = async (file: File) => {
-    setError(null);
-    setParsing(true);
-    if (!file.name.toLowerCase().endsWith(".csv")) {
-      setError("Only .csv files are supported.");
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      setError("File exceeds 10 MB. Please upload a smaller dataset.");
-      return;
-    }
-
-    try {
-      const { initialName, pendingDataSetName } = await csvParser(file);
-      setPendingUpload(pendingDataSetName);
-      setPendingDatasetName(initialName);
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        setError(error.message);
-      } else {
-        setError("Something Went Wrong!");
-        console.error(error);
-      }
-    } finally {
-      setParsing(false);
     }
   };
 
@@ -243,7 +217,7 @@ export default function DatasetsView() {
                   parsing={parsing}
                 />
                 {/* Error Box */}
-                {error && (
+                {uploadError && (
                   <div className="p-3 bg-rose-50 dark:bg-rose-955/20 border border-rose-150 dark:border-rose-900 rounded-xl flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-400 animate-fade-in">
                     <AlertTriangle
                       size={15}
@@ -253,7 +227,7 @@ export default function DatasetsView() {
                       <h5 className="font-bold leading-none mb-1">
                         CSV Evaluation Failed
                       </h5>
-                      <p className="leading-normal">{error}</p>
+                      <p className="leading-normal">{uploadError}</p>
                     </div>
                   </div>
                 )}
@@ -266,7 +240,7 @@ export default function DatasetsView() {
               pendingDatasetName={pendingDatasetName}
               setPendingDatasetName={setPendingDatasetName}
               setPendingUpload={setPendingUpload}
-              setUploadError={setError}
+              setUploadError={setUploadError}
               handleGenerateDashboard={handleGenerateDashboard}
             />
           )}

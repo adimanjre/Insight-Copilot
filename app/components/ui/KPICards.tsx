@@ -14,6 +14,23 @@ interface KPICardsProps {
   isLoading?: boolean;
 }
 
+// Draw smooth SVG sparkline path
+const getSparklinePath = (data: number[], width: number, height: number) => {
+  if (!data || data.length < 2) return "";
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const range = max - min === 0 ? 1 : max - min;
+
+  return data
+    .map((val, i) => {
+      const x = (i / (data.length - 1)) * width;
+      // Invert Y so max value is at top
+      const y = height - ((val - min) / range) * (height - 4) - 2;
+      return `${i === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(" ");
+};
+
 export default function KPICards({ cards, isLoading = false }: KPICardsProps) {
   const [animatedCards, setAnimatedCards] = useState<boolean>(false);
 
@@ -42,23 +59,6 @@ export default function KPICards({ cards, isLoading = false }: KPICardsProps) {
       </div>
     );
   }
-
-  // Draw smooth SVG sparkline path
-  const getSparklinePath = (data: number[], width: number, height: number) => {
-    if (!data || data.length < 2) return "";
-    const min = Math.min(...data);
-    const max = Math.max(...data);
-    const range = max - min === 0 ? 1 : max - min;
-
-    return data
-      .map((val, i) => {
-        const x = (i / (data.length - 1)) * width;
-        // Invert Y so max value is at top
-        const y = height - ((val - min) / range) * (height - 4) - 2;
-        return `${i === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`;
-      })
-      .join(" ");
-  };
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 select-none">

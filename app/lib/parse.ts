@@ -53,13 +53,14 @@ function inferColumnTypes(
 }
 
 export const csvParser = (file: File): Promise<CsvParserResult> => {
+  console.log("inside csv parser");
   return new Promise((resolve, reject) => {
     Papa.parse<string[]>(file, {
       skipEmptyLines: true,
       // PapaParse handles BOM and encoding automatically when given a File
       complete: (results) => {
         const rows = results.data;
-
+        console.log("rows ", rows);
         if (rows.length < 2) {
           throw Error("CSV must have a header row and at least one data row.");
         }
@@ -78,7 +79,14 @@ export const csvParser = (file: File): Promise<CsvParserResult> => {
           .replace(/[_-]/g, " ");
         initialName =
           initialName.charAt(0).toUpperCase() + initialName.slice(1);
-
+        console.log("About to resolve with:", {
+          initialName,
+          pendingDataSetName: {
+            headers,
+            dataRows: dataRows.length,
+            columnTypes,
+          },
+        });
         resolve({
           pendingDataSetName: {
             filename: file.name,

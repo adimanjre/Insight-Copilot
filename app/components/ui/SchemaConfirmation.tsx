@@ -1,4 +1,25 @@
-import React from "react";
+import { Dispatch, SetStateAction } from "react";
+
+interface SchemaProps {
+  pendingUpload: {
+    filename: string;
+    headers: string[];
+    rows: string[][];
+    columnTypes: ("number" | "date" | "text/category")[];
+  } | null;
+  pendingDatasetName: string;
+  setPendingDatasetName: Dispatch<SetStateAction<string>>;
+  setPendingUpload: Dispatch<
+    SetStateAction<{
+      filename: string;
+      headers: string[];
+      rows: string[][];
+      columnTypes: ("number" | "date" | "text/category")[];
+    } | null>
+  >;
+  setUploadError: Dispatch<SetStateAction<string | null>>;
+  handleGenerateDashboard: () => void;
+}
 
 const SchemaConfirmation = ({
   pendingUpload,
@@ -7,7 +28,7 @@ const SchemaConfirmation = ({
   setPendingUpload,
   setUploadError,
   handleGenerateDashboard,
-}) => {
+}: SchemaProps) => {
   return (
     <div className="bg-white dark:bg-neutral-900 border border-slate-200 dark:border-neutral-800 rounded-3xl shadow-xs p-6 sm:p-8 space-y-6">
       <div className="space-y-2">
@@ -20,11 +41,11 @@ const SchemaConfirmation = ({
         <p className="text-xs text-slate-500 dark:text-neutral-400 leading-relaxed font-semibold">
           Detected{" "}
           <span className="text-indigo-600 dark:text-indigo-400 font-bold">
-            {pendingUpload.headers.length} columns
+            {pendingUpload?.headers.length} columns
           </span>{" "}
           in{" "}
           <code className="px-1.5 py-0.5 bg-slate-100 dark:bg-neutral-800 rounded font-mono text-[11px]">
-            {pendingUpload.filename}
+            {pendingUpload?.filename}
           </code>
           . Adjust column types if auto-detection was wrong.
         </p>
@@ -48,7 +69,7 @@ const SchemaConfirmation = ({
           Detected Columns &amp; Types
         </h4>
         <div className="border border-slate-200 dark:border-neutral-800 rounded-2xl overflow-hidden divide-y divide-slate-100 dark:divide-neutral-800">
-          {pendingUpload.headers.map((hdr, idx) => {
+          {pendingUpload?.headers.map((hdr, idx) => {
             const samples = pendingUpload.rows
               .slice(0, 3)
               .map((r) => r[idx])

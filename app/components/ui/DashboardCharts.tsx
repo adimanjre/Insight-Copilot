@@ -9,6 +9,45 @@ interface DashboardChartsProps {
   compositionData: DirectDataPoint[];
 }
 
+// Convert to radial coordinates
+const polarToCartesian = (
+  centerX: number,
+  centerY: number,
+  radius: number,
+  angleInDegrees: number,
+) => {
+  const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
+  return {
+    x: centerX + radius * Math.cos(angleInRadians),
+    y: centerY + radius * Math.sin(angleInRadians),
+  };
+};
+
+const drawArc = (
+  centerX: number,
+  centerY: number,
+  radius: number,
+  startA: number,
+  endA: number,
+) => {
+  const start = polarToCartesian(centerX, centerY, radius, endA);
+  const end = polarToCartesian(centerX, centerY, radius, startA);
+  const largeArcFlag = endA - startA <= 180 ? "0" : "1";
+  return [
+    "M",
+    start.x,
+    start.y,
+    "A",
+    radius,
+    radius,
+    0,
+    largeArcFlag,
+    0,
+    end.x,
+    end.y,
+  ].join(" ");
+};
+
 export default function DashboardCharts({
   mainTrendData,
   categoryData,
@@ -81,45 +120,6 @@ export default function DashboardCharts({
     const startAngle = accumulatedAngle;
     const endAngle = accumulatedAngle + angle;
     accumulatedAngle += angle;
-
-    // Convert to radial coordinates
-    const polarToCartesian = (
-      centerX: number,
-      centerY: number,
-      radius: number,
-      angleInDegrees: number,
-    ) => {
-      const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
-      return {
-        x: centerX + radius * Math.cos(angleInRadians),
-        y: centerY + radius * Math.sin(angleInRadians),
-      };
-    };
-
-    const drawArc = (
-      centerX: number,
-      centerY: number,
-      radius: number,
-      startA: number,
-      endA: number,
-    ) => {
-      const start = polarToCartesian(centerX, centerY, radius, endA);
-      const end = polarToCartesian(centerX, centerY, radius, startA);
-      const largeArcFlag = endA - startA <= 180 ? "0" : "1";
-      return [
-        "M",
-        start.x,
-        start.y,
-        "A",
-        radius,
-        radius,
-        0,
-        largeArcFlag,
-        0,
-        end.x,
-        end.y,
-      ].join(" ");
-    };
 
     return {
       ...slice,
