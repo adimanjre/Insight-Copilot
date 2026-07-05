@@ -15,6 +15,7 @@ interface UIState {
   chatSessions: ChatSession[];
   currentChatId: string | null;
   chatQuery: string;
+  sidebarCollapsed: boolean;
 }
 
 const initialState: UIState = {
@@ -25,6 +26,7 @@ const initialState: UIState = {
   chatSessions: [],
   currentChatId: null,
   chatQuery: "",
+  sidebarCollapsed: false,
 };
 
 const uiSlice = createSlice({
@@ -33,6 +35,12 @@ const uiSlice = createSlice({
   reducers: {
     toggleDarkMode: (state) => {
       state.darkMode = !state.darkMode;
+    },
+    toggleSidebar: (state) => {
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+    },
+    setSidebarCollapsed: (state, action: PayloadAction<boolean>) => {
+      state.sidebarCollapsed = action.payload;
     },
     setDarkMode: (state, action: PayloadAction<boolean>) => {
       state.darkMode = action.payload;
@@ -90,6 +98,8 @@ export const {
   setChatSessions,
   setChatId,
   setChatquery,
+  toggleSidebar,
+  setSidebarCollapsed,
 } = uiSlice.actions;
 
 export default uiSlice.reducer;

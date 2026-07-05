@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { DatasetType, DashboardData } from "../../types";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
-import { toggleDarkMode, setActiveDataset } from "../../store/uiSlice";
+import { toggleDarkMode, setActiveDataset, toggleSidebar, setSidebarCollapsed } from "../../store/uiSlice";
 
 interface SidebarProps {
   activeDataset: DatasetType | null;
@@ -44,7 +44,7 @@ export default function Sidebar() {
   const darkMode = useAppSelector((state) => state.ui.darkMode);
   const activeDataset = useAppSelector((state) => state.ui.activeDataset);
   const customDatasets = useAppSelector((state) => state.ui.customDatasets);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const isSidebarCollapsed = useAppSelector((state) => state.ui.sidebarCollapsed);
 
   const allIds = customDatasets.map((d) => d.id);
 
@@ -77,7 +77,7 @@ export default function Sidebar() {
 
           {!isSidebarCollapsed && (
             <button
-              onClick={() => setIsSidebarCollapsed(true)}
+              onClick={() => dispatch(setSidebarCollapsed(true))}
               className="p-1 rounded-md text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-600 dark:hover:text-neutral-300 block"
             >
               <ChevronLeft size={16} />
@@ -85,7 +85,7 @@ export default function Sidebar() {
           )}
           {isSidebarCollapsed && (
             <button
-              onClick={() => setIsSidebarCollapsed(false)}
+              onClick={() => dispatch(setSidebarCollapsed(false))}
               className="mx-auto p-1 rounded-md text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 hover:text-neutral-600 dark:hover:text-neutral-300 block"
             >
               <ChevronRight size={16} />

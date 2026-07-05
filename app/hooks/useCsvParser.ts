@@ -27,6 +27,12 @@ const useCsvParser = () => {
       setPendingDatasetName(initialName);
       setParsing(false);
     };
+    // Terminate the worker when the component using this hook unmounts
+    // to prevent orphaned threads and memory leaks.
+    return () => {
+      workerRef.current?.terminate();
+      workerRef.current = null;
+    };
   }, []);
   const handleCSVFile = (file: File) => {
     setUploadError(null);

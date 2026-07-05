@@ -34,34 +34,39 @@ export default function TransactionsTable({
   const [sortField, setSortField] = useState<SortField>("date");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [currPage, setCurrPage] = useState<number>(1);
-  const [totalPages, setTotalPages] = useState<number>(
-    Math.ceil(transactions.length / pageSize),
-  );
   // Dynamic CSV Sorting States
   const [dynSortCol, setDynSortCol] = useState<number | null>(null);
   const [dynSortOrder, setDynSortOrder] = useState<"asc" | "desc">("asc");
 
   const isCustom = rawHeaders && rawRows;
-  console.log(totalPages);
+
   const handlePrev = () => {
-    if (currPage > 1) {
-      setCurrPage((prev) => prev - 1);
-    }
+    if (currPage > 1) setCurrPage((prev) => prev - 1);
   };
 
-  const handleNext = () => {
-    if (currPage < transactions.length) {
-      setCurrPage((prev) => prev + 1);
-    }
+  const handleNext = (total: number) => {
+    if (currPage < total) setCurrPage((prev) => prev + 1);
   };
 
   const handlePageSelect = (pageNumber: number) => {
     setCurrPage(pageNumber);
   };
 
-  // Multi-column and multi-term filtering for standard records
+  // Reset to page 1 whenever filters or search change
+  const prevSearchRef = useRef(searchQuery);
+  const prevStatusRef = useRef(statusFilter);
+  if (
+    prevSearchRef.current !== searchQuery ||
+    prevStatusRef.current !== statusFilter
+  ) {
+    prevSearchRef.current = searchQuery;
+    prevStatusRef.current = statusFilter;
+    if (currPage !== 1) setCurrPage(1);
+  }
+
+  // 1. Filter the full dataset first (no paging here)
   const filteredTransactions = useMemo(() => {
-    const filteredRows = transactions.filter((tx) => {
+    return transactions.filter((tx) => {
       const query = searchQuery.toLowerCase();
       const matchesSearch =
         tx.name.toLowerCase().includes(query) ||
@@ -74,10 +79,7 @@ export default function TransactionsTable({
 
       return matchesSearch && matchesStatus;
     });
-    const startPage = (currPage - 1) * pageSize;
-    const endPage = pageSize * currPage + 1;
-    return filteredRows.slice(startPage, endPage);
-  }, [transactions, searchQuery, statusFilter, currPage, pageSize]);
+  }, [transactions, searchQuery, statusFilter]);
 
   // Handle Sort Toggle for standard
   const handleSort = (field: SortField) => {
@@ -89,14 +91,13 @@ export default function TransactionsTable({
     }
   };
 
-  // Sorted list for standard
+  // 2. Sort the full filtered dataset
   const sortedTransactions = useMemo(() => {
     const list = [...filteredTransactions];
     list.sort((a, b) => {
       let valA: any = a[sortField];
       let valB: any = b[sortField];
 
-      // Clean amount string to comparison float if needed
       if (sortField === "amount") {
         const parseAmount = (val: any) =>
           typeof val === "number"
@@ -112,6 +113,11 @@ export default function TransactionsTable({
     });
     return list;
   }, [filteredTransactions, sortField, sortOrder]);
+
+  // 3. Derive total pages and slice the current page — AFTER sorting
+  const stdTotalPages = Math.max(1, Math.ceil(sortedTransactions.length / pageSize));
+  const stdPageStart = (currPage - 1) * pageSize;
+  const pagedTransactions = sortedTransactions.slice(stdPageStart, stdPageStart + pageSize);
 
   // ---- DYNAMIC DUAL ENGINE FOR RAW RECORDS ----
   const filteredDynRows = useMemo(() => {
@@ -150,6 +156,11 @@ export default function TransactionsTable({
 
     return list;
   }, [filteredDynRows, dynSortCol, dynSortOrder, columnTypes]);
+
+  // Paginate custom rows after sorting
+  const dynTotalPages = Math.max(1, Math.ceil(sortedDynRows.length / pageSize));
+  const dynPageStart = (currPage - 1) * pageSize;
+  const pagedDynRows = sortedDynRows.slice(dynPageStart, dynPageStart + pageSize);
 
   const handleDynSort = (colIdx: number) => {
     if (dynSortCol === colIdx) {
@@ -260,8 +271,8 @@ export default function TransactionsTable({
               </tr>
             </thead>
             <tbody className="text-xs text-slate-700 dark:text-neutral-300 divide-y divide-slate-100 dark:divide-neutral-800/60">
-              {sortedDynRows.length > 0 ? (
-                sortedDynRows.map((row, rowIdx) => (
+              {pagedDynRows.length > 0 ? (
+                pagedDynRows.map((row, rowIdx) => (
                   <tr
                     key={rowIdx}
                     className="hover:bg-slate-50/50 dark:hover:bg-neutral-800/30 transition-colors font-medium text-slate-650 dark:text-neutral-300"
@@ -349,8 +360,8 @@ export default function TransactionsTable({
             </thead>
 
             <tbody className="text-xs text-slate-700 dark:text-neutral-300 divide-y divide-slate-100 dark:divide-neutral-800/60">
-              {sortedTransactions.length > 0 ? (
-                sortedTransactions.map((tx) => {
+              {pagedTransactions.length > 0 ? (
+                pagedTransactions.map((tx) => {
                   const amountVal =
                     typeof tx.amount === "number"
                       ? tx.amount
@@ -452,38 +463,77 @@ export default function TransactionsTable({
           </table>
         )}
       </div>
-      <div className="flex justify-end p-5">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handlePrev}
-            className="p-1 border border-gray-300 rounded cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            disabled={currPage === 1}
-          >
-            <ArrowLeftIcon className="h-5 w-5"></ArrowLeftIcon>
-          </button>
-          {Array(totalPages)
-            .fill(1)
-            .map((v, i) => {
-              const isActive = i + 1 === currPage;
-              return (
-                <button
-                  className={`p-1 border px-2 border-gray-300 rounded cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${isActive ? "bg-blue-500 text-white" : ""}`}
-                  key={i}
-                  onClick={() => handlePageSelect(i + 1)}
-                >
-                  {i + 1}
-                </button>
-              );
-            })}
-          <button
-            onClick={handleNext}
-            className="p-1 border border-gray-300 rounded cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            disabled={currPage === totalPages}
-          >
-            <ArrowRightIcon className="h-5 w-5"></ArrowRightIcon>
-          </button>
-        </div>
-      </div>
+      {/* Pagination Controls */}
+      {(() => {
+        const totalPages = isCustom ? dynTotalPages : stdTotalPages;
+        if (totalPages <= 1) return null;
+
+        // Build a sliding window: always show first, last, current ±2, with ellipsis
+        const buildPageWindow = (): (number | "...")[] => {
+          const pages: (number | "...")[] = [];
+          const delta = 2;
+          const left = currPage - delta;
+          const right = currPage + delta;
+
+          let prev: number | null = null;
+          for (let i = 1; i <= totalPages; i++) {
+            if (i === 1 || i === totalPages || (i >= left && i <= right)) {
+              if (prev !== null && i - prev > 1) pages.push("...");
+              pages.push(i);
+              prev = i;
+            }
+          }
+          return pages;
+        };
+
+        return (
+          <div className="flex justify-between items-center px-5 py-3.5 border-t border-slate-100 dark:border-neutral-800">
+            <span className="text-xs text-slate-400 dark:text-neutral-500">
+              Page {currPage} of {totalPages}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={handlePrev}
+                disabled={currPage === 1}
+                className="p-1.5 rounded-lg border border-slate-200 dark:border-neutral-700 text-slate-500 dark:text-neutral-400 hover:bg-slate-50 dark:hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <ArrowLeftIcon className="h-3.5 w-3.5" />
+              </button>
+
+              {buildPageWindow().map((page, idx) =>
+                page === "..." ? (
+                  <span
+                    key={`ellipsis-${idx}`}
+                    className="px-1 text-xs text-slate-400 dark:text-neutral-500 select-none"
+                  >
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={page}
+                    onClick={() => handlePageSelect(page as number)}
+                    className={`min-w-[28px] h-7 px-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                      currPage === page
+                        ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                        : "border-slate-200 dark:border-neutral-700 text-slate-600 dark:text-neutral-400 hover:bg-slate-50 dark:hover:bg-neutral-800"
+                    }`}
+                  >
+                    {page}
+                  </button>
+                )
+              )}
+
+              <button
+                onClick={() => handleNext(totalPages)}
+                disabled={currPage === totalPages}
+                className="p-1.5 rounded-lg border border-slate-200 dark:border-neutral-700 text-slate-500 dark:text-neutral-400 hover:bg-slate-50 dark:hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <ArrowRightIcon className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

@@ -1,36 +1,101 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# InsightCopilot
 
-## Getting Started
+> **AI-powered CSV analytics dashboard** — upload any dataset, instantly get an interactive dashboard, AI-generated narrative insights, and a conversational copilot that answers questions about your data.
 
-First, run the development server:
+Built as a portfolio project demonstrating modern full-stack frontend architecture with Next.js 15 App Router, a custom SVG charting engine, and real-time AI streaming.
+
+---
+
+## ✨ Features
+
+| Feature | Description |
+|---|---|
+| **CSV Upload & Parsing** | Drag-and-drop or click-to-upload; parsed off the main thread using a **Web Worker** so large files never block the UI |
+| **Auto-generated Dashboard** | KPI cards, sparklines, trend line, category breakdown, and a fully sortable & paginated transactions table — all built from your CSV without configuration |
+| **AI Narrative Insights** | One-click analysis that generates a structured `[SUMMARY] / [TREND] / [RISK] / [OPPORTUNITY]` report using streaming LLM output |
+| **AI Copilot Panel** | Persistent chat sidebar backed by GPT-4o / Gemini with full conversation history and per-session chat management |
+| **Dark Mode** | System-aware theme with FOUC-free blocking script injected in `<head>` |
+| **Responsive Layout** | Collapsible sidebar synced via Redux; mobile hamburger wired to the same state |
+
+---
+
+## 🏗 Tech Stack
+
+- **Framework**: Next.js 15 (App Router, React 19, Turbopack)
+- **Styling**: Tailwind CSS 4.0 (CSS-first config)
+- **State Management**: Redux Toolkit (`@reduxjs/toolkit`)
+- **AI / Streaming**: Vercel AI SDK (`ai`, `@ai-sdk/google`, `@ai-sdk/openai`)
+- **CSV Parsing**: PapaParse (run inside a Web Worker)
+- **Charts**: Custom lightweight SVG — zero charting library dependencies
+- **Language**: TypeScript (strict mode)
+
+---
+
+## 🚀 Getting Started
 
 ```bash
+# 1. Clone and install
+git clone https://github.com/your-username/insight-copilot.git
+cd insight-copilot
+npm install
+
+# 2. Set environment variables
+cp .env.example .env.local
+# Edit .env.local and add your keys:
+#   GOOGLE_GENERATIVE_AI_API_KEY=...
+#   OPENAI_API_KEY=...          (optional)
+
+# 3. Start dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🔑 Environment Variables
 
-## Learn More
+| Variable | Required | Description |
+|---|---|---|
+| `GOOGLE_GENERATIVE_AI_API_KEY` | Yes | Google Gemini API key (used for AI insights and copilot) |
+| `OPENAI_API_KEY` | Optional | OpenAI key (swap provider in `/api/copilot/route.ts`) |
 
-To learn more about Next.js, take a look at the following resources:
+> **Security**: API keys are consumed exclusively in Next.js Route Handlers (`/app/api/**`) — they are never shipped to the client bundle.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🗂 Project Structure
 
-## Deploy on Vercel
+```
+app/
+├── (dashboard)/          # Route group — main app shell
+│   ├── dashboard/        # Main dashboard page
+│   ├── datasets/         # Upload & manage CSV files
+│   ├── ai-insights/      # AI-generated report page
+│   └── settings/         # Preferences
+├── api/
+│   ├── copilot/          # Streaming chat route handler
+│   └── insights/         # AI narrative generation
+├── components/
+│   ├── layout/           # Sidebar, Header, MobileMenuButton
+│   └── ui/               # DashboardCharts, TransactionsTable, AICopilot…
+├── hooks/                # useCsvParser (Web Worker bridge)
+├── lib/                  # buildDashboard, worker.ts, parse.ts
+├── store/                # Redux slices (uiSlice) + hooks
+└── types/                # Shared TypeScript interfaces
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 🎨 Design Highlights
+
+- **Zero charting library** — SVG trend lines, sparklines, and bar charts are hand-computed with pure math (min/max normalisation, bezier control points) for minimal bundle size.
+- **Web Worker offloading** — PapaParse runs on a dedicated thread; results are posted back via `onmessage`. The worker is properly terminated on hook unmount.
+- **FOUC-free dark mode** — An inline synchronous script reads `localStorage` and sets the `dark` class before the first paint, eliminating any flash of unstyled content.
+- **Reactive pagination** — Table page count is a derived value computed after filtering and sorting, so it always stays in sync.
+
+---
+
+## 📄 License
+
+MIT
